@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>💣 爆弾タイマー</title>
+<style>
+body {
+  text-align:center;
+  font-family:sans-serif;
+  background:black;
+  color:white;
+}
+
+button {
+  font-size: 24px;
+  padding: 30px 60px;
+  margin: 10px;
+  border-radius: 10px;
+}
+
+#bomb {
+  font-size: 120px;
+  margin: 20px;
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.flash {
+  animation: explodeFlash 0.2s infinite;
+}
+
+@keyframes explodeFlash {
+  0% { background: black; }
+  50% { background: red; }
+  100% { background: yellow; }
+}
+</style>
+</head>
+
+<body id="body">
+
+<h1>💣 爆弾タイマー</h1>
+
+<div id="bomb">💣</div>
+
+<h2 id="status">停止中</h2>
+<h2 id="timer">0:10</h2>
+
+<br>
+
+<button onclick="setMode(10)">0:10</button>
+<button onclick="setMode(30)">0:30</button>
+<button onclick="setMode(40)">0:40</button>
+<button onclick="setMode(45)">0:45</button>
+<button onclick="setMode(60)">1:00</button>
+<button onclick="setMode(90)">1:30</button>
+<button onclick="setMode(150)">2:30</button>
+<button onclick="setMode(300)">5:00</button>
+<button onclick="setMode(500)">8:20</button>
+
+<br><br>
+
+<button onclick="start()">▶ 起動</button>
+<button onclick="stop()">⏹ 停止</button>
+<button onclick="reset()">🔄 リセット</button>
+
+<script>
+
+let timerInterval;
+let audioCtx;
+
+let duration = 10;
+let remaining = 10;
+
+function playExplosion(){
+  document.getElementById("body").classList.add("flash");
+
+  for(let i = 0; i < 10; i++){
+    setTimeout(() => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.3);
+
+      gain.gain.setValueAtTime(1, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+
+      osc.start(audioCtx.currentTime);
+      osc.stop(audioCtx.currentTime + 0.3);
+
+    }, i * 150);
+  }
+}
+
+function updateTimer(){
+  let min = Math.floor(remaining / 60);
+  let sec = remaining % 60;
+
+  document.getElementById("timer").innerText =
+    min + ":" + sec.toString().padStart(2, '0');
+
+  if(remaining <= 0){
+    stop();
+    playExplosion();
+    return;
+  }
+
+  remaining--;
+}
+
+function start(){
+  if(timerInterval) return;
+
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  document.getElementById("status").innerText = "起動中…";
+
+  updateTimer();
+  timerInterval = setInterval(updateTimer, 1000);
+}
+
+function stop(){
+  clearInterval(timerInterval);
+  timerInterval = null;
+
+  document.getElementById("status").innerText = "停止中";
+}
+
+function reset(){
+  stop();
+  document.getElementById("body").classList.remove("flash");
+  remaining = duration;
+  updateDisplay();
+}
+
+function setMode(sec){
+  stop();
+  document.getElementById("body").classList.remove("flash");
+  duration = sec;
+  remaining = sec;
+  updateDisplay();
+}
+
+function updateDisplay(){
+  let min = Math.floor(remaining / 60);
+  let sec = remaining % 60;
+
+  document.getElementById("timer").innerText =
+    min + ":" + sec.toString().padStart(2, '0');
+}
+
+</script>
+
+</body>
+</html>
